@@ -4533,7 +4533,12 @@ PackIndexingType::PackIndexingType(QualType Canonical, QualType Pattern,
 }
 
 UnsignedOrNone PackIndexingType::getSelectedIndex() const {
-  if (isInstantiationDependentType())
+  // A pack indexing type is only sugar for its selected type when the pack has
+  // been fully substituted and the index is known. This must match the
+  // canonical type computed in ASTContext::getPackIndexingType. Note that the
+  // selected type itself may still be dependent (e.g. `auto() -> T`), so do
+  // not check the dependence of the whole type here.
+  if (!isFullySubstituted() || getIndexExpr()->isInstantiationDependent())
     return std::nullopt;
   // Should only be not a constant for error recovery.
   ConstantExpr *CE = dyn_cast<ConstantExpr>(getIndexExpr());

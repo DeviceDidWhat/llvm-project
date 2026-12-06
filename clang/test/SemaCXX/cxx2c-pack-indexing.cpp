@@ -404,3 +404,21 @@ void test() {
   // expected-note@#GH232220-f {{candidate template ignored: substitution failure [with T = <int>]: invalid index 1 for pack 'T' of size 1}}
 }
 } // namespace GH232220
+
+namespace GH249289 {
+// A pack indexing type whose selected type is a dependent function type used
+// to crash, because it was canonicalized to the selected type but was not
+// treated as sugar for it.
+template <typename... Ts>
+using a = Ts...[0];
+
+template <typename T>
+using b = a<auto() -> T>;
+
+template <typename T>
+using c = a<auto(int) -> T>;
+
+static_assert(__is_same(b<int>, int()));
+static_assert(__is_same(c<long>, long(int)));
+static_assert(__is_same(a<int(char), void(int)>, int(char)));
+} // namespace GH249289
